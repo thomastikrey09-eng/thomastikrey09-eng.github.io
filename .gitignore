@@ -1,0 +1,8 @@
+*
+!index.html
+!videos/
+!videos/*
+!.gitignore
+videos/3-ias-gratis.*
+videos/crea-tu-jarvis.*
+videos/el-arbol-inutil.*
