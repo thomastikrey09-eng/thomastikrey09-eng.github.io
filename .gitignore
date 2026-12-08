@@ -9,3 +9,10 @@ videos/el-arbol-inutil.*
 videos/pc-jarvis.*
 videos/kintsugi-short.*
 videos/mundo-neon.*
+!blender-3d/
+!blender-3d/*
+!blender-3d/videos/
+!blender-3d/videos/*
+blender-3d/agy_log.txt
+blender-3d/captura_*
+blender-3d/encargo.md

@@ -1,0 +1,2767 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Videos 3D con IA — Skill de Blender para Claude | aic_od</title>
+  <meta name="description" content="Instala la skill en Claude, pide tu video 3D en español y recibe un MP4 listo para publicar o vender a negocios. 5 plantillas, kit 3D, soporte SVG y guía en español.">
+  <meta name="theme-color" content="#06111a">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Oxanium:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Librerías de animación y scroll suave (versiones fijas, igual que el portafolio) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
+
+  <style>
+    /* Paleta oficial @aic_od y tokens de diseño (mismo sistema que el portafolio) */
+    :root {
+      --bg-fondo: #06111a;
+      --bg-panel: #081521;
+      --bg-elevado: #0c1f2e;
+      --azul-cuerpo: #16374c;
+      --borde: rgba(98, 230, 244, 0.14);
+      --borde-fuerte: rgba(98, 230, 244, 0.36);
+      --cian: #62e6f4;
+      --menta: #7cf0b4;
+      --dorado: #ffb54a;
+      --texto: #eef7fb;
+      --texto-suave: #96b1c2;
+      --texto-tenue: #6b8799;
+
+      --fuente-titulo: 'Bricolage Grotesque', sans-serif;
+      --fuente-cuerpo: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --fuente-marca: 'Oxanium', sans-serif;
+
+      --ancho-max: 1220px;
+      --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+      --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+
+      /* Escala fija de capas z-index */
+      --z-grano: 30;
+      --z-cabecera: 40;
+      --z-progreso: 50;
+      --z-cursor: 80;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    /* Integración CSS mínima de Lenis */
+    html.lenis, html.lenis body {
+      height: auto;
+    }
+
+    .lenis.lenis-smooth {
+      scroll-behavior: auto !important;
+    }
+
+    .lenis.lenis-stopped {
+      overflow: hidden;
+    }
+
+    html {
+      background-color: var(--bg-fondo);
+      color: var(--texto);
+      font-family: var(--fuente-cuerpo);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(960px 640px at 78% 10%, rgba(255, 181, 74, 0.09), transparent 62%),
+        radial-gradient(880px 580px at 22% 8%, rgba(98, 230, 244, 0.1), transparent 64%),
+        radial-gradient(680px 520px at 12% 46%, rgba(22, 55, 76, 0.34), transparent 68%),
+        var(--bg-fondo);
+      color: var(--texto);
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+
+    /* Oculta cursor nativo solo cuando el cursor personalizado está activo en mouse */
+    html.cursor-personalizado,
+    html.cursor-personalizado a,
+    html.cursor-personalizado button,
+    html.cursor-personalizado summary,
+    html.cursor-personalizado [data-video-box] {
+      cursor: none;
+    }
+
+    img, video, canvas {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cian);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    h1, h2, h3 {
+      text-wrap: balance;
+    }
+
+    p {
+      text-wrap: pretty;
+    }
+
+    .contenedor {
+      width: min(var(--ancho-max), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    /* Grano cinematográfico sutil sobre GPU */
+    .grano-fondo {
+      position: fixed;
+      inset: -120px;
+      z-index: var(--z-grano);
+      pointer-events: none;
+      opacity: 0.042;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+      animation: grano-latido 0.55s steps(2) infinite;
+      will-change: transform;
+    }
+
+    @keyframes grano-latido {
+      0% { transform: translate3d(0, 0, 0); }
+      25% { transform: translate3d(-24px, 16px, 0); }
+      50% { transform: translate3d(18px, -22px, 0); }
+      75% { transform: translate3d(-14px, -18px, 0); }
+      100% { transform: translate3d(20px, 12px, 0); }
+    }
+
+    /* Barra fina de progreso de scroll arriba */
+    .barra-progreso {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      z-index: var(--z-progreso);
+      pointer-events: none;
+      background: rgba(98, 230, 244, 0.08);
+    }
+
+    .barra-progreso-relleno {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--cian), var(--menta));
+      box-shadow: 0 0 12px rgba(98, 230, 244, 0.7);
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
+    }
+
+    /* Cursor personalizado (solo mouse con pointer: fine) */
+    .cursor-punto,
+    .cursor-aro {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: var(--z-cursor);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .cursor-punto {
+      width: 7px;
+      height: 7px;
+      margin: -3.5px 0 0 -3.5px;
+      border-radius: 50%;
+      background: var(--cian);
+      box-shadow: 0 0 12px rgba(98, 230, 244, 0.8);
+      transition: opacity 180ms ease, transform 180ms var(--ease-out-quart);
+    }
+
+    .cursor-aro {
+      width: 36px;
+      height: 36px;
+      margin: -18px 0 0 -18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(98, 230, 244, 0.55);
+      background: rgba(6, 17, 26, 0.08);
+      display: grid;
+      place-items: center;
+      transition:
+        width 240ms var(--ease-out-expo),
+        height 240ms var(--ease-out-expo),
+        margin 240ms var(--ease-out-expo),
+        background-color 200ms ease,
+        border-color 200ms ease,
+        opacity 200ms ease;
+    }
+
+    .cursor-etiqueta {
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      color: var(--bg-fondo);
+      opacity: 0;
+      transform: scale(0.75);
+      transition: opacity 160ms ease, transform 220ms var(--ease-out-expo);
+    }
+
+    .cursor-aro.sobre-video {
+      width: 76px;
+      height: 76px;
+      margin: -38px 0 0 -38px;
+      background: var(--cian);
+      border-color: var(--cian);
+      box-shadow: 0 12px 32px rgba(98, 230, 244, 0.36);
+    }
+
+    .cursor-aro.sobre-video .cursor-etiqueta {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .cursor-punto.oculto {
+      opacity: 0 !important;
+    }
+
+    .cursor-aro.sobre-boton {
+      width: 52px;
+      height: 52px;
+      margin: -26px 0 0 -26px;
+      background: rgba(98, 230, 244, 0.12);
+      border-color: rgba(98, 230, 244, 0.85);
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .cursor-punto,
+      .cursor-aro {
+        display: none !important;
+      }
+    }
+
+    /* Cabecera fija con vidrio oscuro */
+    .cabecera {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-cabecera);
+      background: rgba(6, 17, 26, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 1px 0 rgba(98, 230, 244, 0.11);
+    }
+
+    .cabecera-interior {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 70px;
+    }
+
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .marca-logo {
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      font-size: 1.28rem;
+      letter-spacing: -0.02em;
+      color: var(--cian);
+    }
+
+    .marca-nombre {
+      font-size: 0.9rem;
+      color: var(--texto-suave);
+      font-weight: 500;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--texto-suave);
+    }
+
+    .nav a:not(.nav-cta) {
+      position: relative;
+      padding: 10px 2px;
+      transition: color 180ms ease;
+    }
+
+    .nav a:not(.nav-cta)::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 6px;
+      height: 1.5px;
+      background: var(--cian);
+      transform: scaleX(0);
+      transform-origin: right center;
+      transition: transform 240ms var(--ease-out-expo);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .nav a:not(.nav-cta):hover {
+        color: var(--texto);
+      }
+      .nav a:not(.nav-cta):hover::after {
+        transform: scaleX(1);
+        transform-origin: left center;
+      }
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 9px 19px;
+      border-radius: 999px;
+      background: rgba(98, 230, 244, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(98, 230, 244, 0.36);
+      color: var(--cian);
+      font-weight: 600;
+      transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .nav-cta:hover {
+        background: rgba(98, 230, 244, 0.22);
+        color: var(--texto);
+        box-shadow: inset 0 0 0 1px var(--cian);
+      }
+    }
+
+    /* Botón magnético y feedback táctil */
+    .btn-magnetico {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+
+    .btn-magnetico-texto {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 50px;
+      padding: 15px 28px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+      transition:
+        background-color 180ms ease,
+        box-shadow 220ms ease,
+        color 180ms ease,
+        transform 150ms var(--ease-out-quart);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primario {
+      background: var(--cian);
+      color: var(--bg-fondo);
+      box-shadow:
+        0 10px 30px rgba(98, 230, 244, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primario:hover {
+        box-shadow:
+          0 16px 40px rgba(98, 230, 244, 0.42),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      }
+    }
+
+    .btn-secundario {
+      background: rgba(22, 55, 76, 0.44);
+      box-shadow: inset 0 0 0 1px rgba(98, 230, 244, 0.34);
+      color: var(--texto);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-secundario:hover {
+        background: rgba(22, 55, 76, 0.78);
+        box-shadow: inset 0 0 0 1px var(--cian);
+      }
+    }
+
+    .btn-compra {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+      padding: 18px 38px;
+      border-radius: 999px;
+      background: var(--menta);
+      color: var(--bg-fondo);
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+      box-shadow:
+        0 14px 36px rgba(124, 240, 180, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: box-shadow 220ms ease, transform 150ms var(--ease-out-quart);
+    }
+
+    .btn-compra:active {
+      transform: scale(0.97);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-compra:hover {
+        box-shadow:
+          0 20px 46px rgba(124, 240, 180, 0.46),
+          inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      }
+    }
+
+    /* 1. HERO */
+    .hero {
+      position: relative;
+      padding: 26px 0 54px;
+      min-height: calc(100svh - 70px);
+      display: flex;
+      align-items: center;
+      isolation: isolate;
+    }
+
+    /* Rejilla técnica sutil detrás del hero */
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(98, 230, 244, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(98, 230, 244, 0.045) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 75% 70% at 62% 45%, #000 18%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 70% at 62% 45%, #000 18%, transparent 78%);
+    }
+
+    .hero-grilla {
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(300px, 0.76fr);
+      align-items: center;
+      gap: clamp(28px, 4.5vw, 64px);
+      will-change: transform, opacity;
+    }
+
+    .hero-texto {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-etiqueta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 20px;
+      padding: 6px 14px 6px 11px;
+      border-radius: 999px;
+      background: rgba(124, 240, 180, 0.07);
+      box-shadow: inset 0 0 0 1px rgba(124, 240, 180, 0.24);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--menta);
+    }
+
+    .punto-vivo {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--menta);
+      box-shadow: 0 0 12px var(--menta);
+      animation: pulso-vivo 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulso-vivo {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.65; }
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-optical-sizing: auto;
+      font-weight: 800;
+      font-size: clamp(2.35rem, 4.35vw, 3.95rem);
+      line-height: 1.03;
+      letter-spacing: -0.034em;
+      color: var(--texto);
+      max-width: 17.5ch;
+    }
+
+    .hero-subtitulo {
+      margin: 22px 0 30px;
+      font-size: clamp(1rem, 1.28vw, 1.15rem);
+      line-height: 1.6;
+      color: var(--texto-suave);
+      max-width: 48ch;
+    }
+
+    .hero-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .hero-nota {
+      margin: 18px 0 0;
+      font-size: 0.88rem;
+      color: var(--texto-tenue);
+    }
+
+    /* Escenario del video AURA en el hero */
+    .hero-escenario {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      isolation: isolate;
+      will-change: transform, opacity;
+    }
+
+    .hero-escenario::before {
+      content: "";
+      position: absolute;
+      inset: 4% 2% 6%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 48%, rgba(255, 181, 74, 0.24) 0%, rgba(98, 230, 244, 0.11) 44%, transparent 72%);
+      filter: blur(20px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Marco concéntrico: exterior 26px - padding 10px = interior 16px */
+    .hero-video-tarjeta {
+      width: min(350px, 100%);
+      padding: 10px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, rgba(255, 181, 74, 0.14), rgba(8, 21, 33, 0.96) 42%);
+      box-shadow:
+        0 30px 72px rgba(2, 8, 14, 0.68),
+        inset 0 0 0 1px rgba(255, 181, 74, 0.32);
+    }
+
+    .hero-video-marco {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      max-height: 540px;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #040c13;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-video-marco video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 460ms var(--ease-out-expo);
+      will-change: transform;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .hero-video-marco:hover video {
+        transform: scale(1.025);
+      }
+    }
+
+    .hero-prompt-barra {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(6, 17, 26, 0.78);
+      box-shadow: inset 0 0 0 1px rgba(98, 230, 244, 0.16);
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: var(--texto-suave);
+    }
+
+    .hero-prompt-signo {
+      flex-shrink: 0;
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      color: var(--cian);
+      font-size: 0.88rem;
+    }
+
+    .hero-prompt-barra strong {
+      color: var(--texto);
+      font-weight: 600;
+    }
+
+    .pista-scroll {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--texto-tenue);
+      pointer-events: none;
+    }
+
+    .pista-scroll-linea {
+      width: 28px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cian));
+    }
+
+    /* Franja marquee infinita que acelera con el scroll */
+    .marquee-banda {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 0;
+      background: rgba(8, 21, 33, 0.86);
+      box-shadow:
+        inset 0 1px 0 rgba(98, 230, 244, 0.14),
+        inset 0 -1px 0 rgba(98, 230, 244, 0.14);
+      user-select: none;
+    }
+
+    .marquee-pista {
+      display: flex;
+      width: max-content;
+      will-change: transform;
+    }
+
+    .marquee-grupo {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 28px;
+      padding-right: 28px;
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      font-size: clamp(1.05rem, 2vw, 1.45rem);
+      letter-spacing: 0.08em;
+      color: var(--texto);
+      white-space: nowrap;
+    }
+
+    .marquee-punto {
+      color: var(--cian);
+      font-weight: 800;
+    }
+
+    .marquee-item.contorno {
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(150, 177, 194, 0.55);
+    }
+
+    /* Secciones generales */
+    section.bloque {
+      padding: clamp(68px, 8.8vw, 110px) 0;
+    }
+
+    .encabezado-seccion {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(32px, 4.4vw, 52px);
+      padding-bottom: 22px;
+      box-shadow: 0 1px 0 rgba(22, 55, 76, 0.88);
+    }
+
+    .encabezado-seccion h2 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 800;
+      font-size: clamp(1.95rem, 3.6vw, 3.05rem);
+      line-height: 1.04;
+      letter-spacing: -0.032em;
+    }
+
+    .encabezado-seccion p {
+      margin: 0;
+      color: var(--texto-suave);
+      max-width: 42ch;
+      font-size: 0.98rem;
+    }
+
+    /* 2. GALERÍA DE EJEMPLOS (misma arquitectura 9:16 que el portafolio) */
+    .reels-grilla {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .reel-tarjeta {
+      background: var(--bg-panel);
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow:
+        0 18px 42px rgba(2, 8, 14, 0.45),
+        inset 0 0 0 1px rgba(22, 55, 76, 0.95);
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow 220ms ease;
+      will-change: transform, opacity;
+    }
+
+    .reel-tarjeta.reproduciendo {
+      box-shadow:
+        0 22px 48px rgba(2, 8, 14, 0.55),
+        inset 0 0 0 1px var(--borde-fuerte);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .reel-tarjeta:hover {
+        box-shadow:
+          0 24px 52px rgba(2, 8, 14, 0.62),
+          inset 0 0 0 1px var(--borde-fuerte);
+      }
+      .reel-tarjeta:hover .reel-marco video {
+        transform: scale(1.035);
+      }
+    }
+
+    /* Radio concéntrico: 20px exterior - 8px padding = 12px interior */
+    .reel-marco {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      border-radius: 12px;
+      background: #040c13;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .reel-marco video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 420ms var(--ease-out-expo);
+      will-change: transform;
+    }
+
+    .indicador-play {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(6, 17, 26, 0.76);
+      box-shadow: inset 0 0 0 1px rgba(98, 230, 244, 0.45);
+      color: var(--cian);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 220ms ease, transform 240ms var(--ease-out-expo);
+      pointer-events: none;
+    }
+
+    /* Alineación óptica del triángulo de play */
+    .indicador-play svg {
+      transform: translateX(1px);
+    }
+
+    .reel-tarjeta.reproduciendo .indicador-play,
+    .hero-video-tarjeta.reproduciendo .indicador-play {
+      opacity: 0;
+      transform: scale(0.84);
+    }
+
+    .reel-info {
+      padding: 14px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .reel-info h3 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: 1.08rem;
+      line-height: 1.22;
+      color: var(--texto);
+    }
+
+    .reel-info p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--texto-suave);
+      line-height: 1.4;
+    }
+
+    .galeria-nota {
+      margin: 24px 0 0;
+      font-size: 0.92rem;
+      color: var(--texto-tenue);
+    }
+
+    /* 3. CÓMO FUNCIONA (secuencia real de 3 pasos con línea conectora) */
+    .pasos {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      position: relative;
+    }
+
+    .pasos-linea {
+      position: absolute;
+      top: 46px;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, var(--cian), var(--menta), var(--dorado));
+      opacity: 0.45;
+      transform-origin: left center;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .paso {
+      position: relative;
+      z-index: 1;
+      padding: 30px 28px 32px;
+      background: var(--bg-panel);
+      box-shadow:
+        0 18px 44px rgba(2, 8, 14, 0.42),
+        inset 0 0 0 1px rgba(22, 55, 76, 0.92);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: box-shadow 220ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .paso:hover {
+        box-shadow:
+          0 22px 50px rgba(2, 8, 14, 0.56),
+          inset 0 0 0 1px rgba(98, 230, 244, 0.34);
+      }
+    }
+
+    .paso-num {
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      font-size: 2.15rem;
+      line-height: 1;
+      color: var(--cian);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .paso h3 {
+      margin: 4px 0 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: 1.32rem;
+      line-height: 1.2;
+    }
+
+    .paso p {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 0.95rem;
+      line-height: 1.58;
+    }
+
+    /* 4. QUÉ INCLUYE (grilla arquitectónica con brillo al cursor) */
+    .incluye-grilla {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--bg-panel);
+      box-shadow:
+        0 20px 50px rgba(2, 8, 14, 0.5),
+        inset 0 0 0 1px rgba(22, 55, 76, 0.95);
+    }
+
+    .incluye-item {
+      position: relative;
+      padding: clamp(26px, 3vw, 38px);
+      box-shadow:
+        inset -1px 0 0 rgba(22, 55, 76, 0.85),
+        inset 0 -1px 0 rgba(22, 55, 76, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+      isolation: isolate;
+      transition: background-color 220ms ease;
+    }
+
+    .incluye-item:nth-child(3n) {
+      box-shadow: inset 0 -1px 0 rgba(22, 55, 76, 0.85);
+    }
+
+    .incluye-item:nth-child(n + 4) {
+      box-shadow: inset -1px 0 0 rgba(22, 55, 76, 0.85);
+    }
+
+    .incluye-item:nth-child(6) {
+      box-shadow: none;
+    }
+
+    .incluye-item::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--acento, var(--cian));
+      opacity: 0.58;
+      transition: opacity 220ms ease;
+    }
+
+    .incluye-item::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0;
+      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 30%), rgba(98, 230, 244, 0.1), transparent 70%);
+      transition: opacity 260ms ease;
+      pointer-events: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .incluye-item:hover {
+        background: rgba(22, 55, 76, 0.22);
+      }
+      .incluye-item:hover::before,
+      .incluye-item:hover::after {
+        opacity: 1;
+      }
+    }
+
+    .incluye-icono {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(98, 230, 244, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(98, 230, 244, 0.22);
+      color: var(--acento, var(--cian));
+      margin-bottom: 4px;
+    }
+
+    .incluye-item h3 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: 1.24rem;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .incluye-item p {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 0.94rem;
+      line-height: 1.58;
+    }
+
+    .codigo-inline {
+      font-family: var(--fuente-marca);
+      font-size: 0.9em;
+      color: var(--cian);
+    }
+
+    /* 5. PARA QUIÉN ES / IDEAS PARA VENDER */
+    .usos-grilla {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .uso-tarjeta {
+      padding: 26px 24px;
+      border-radius: 20px;
+      background: var(--bg-panel);
+      box-shadow:
+        0 16px 38px rgba(2, 8, 14, 0.4),
+        inset 0 0 0 1px rgba(22, 55, 76, 0.92);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: box-shadow 220ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .uso-tarjeta:hover {
+        box-shadow:
+          0 20px 46px rgba(2, 8, 14, 0.56),
+          inset 0 0 0 1px rgba(255, 181, 74, 0.34);
+      }
+    }
+
+    .uso-tipo {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--dorado);
+    }
+
+    .uso-tarjeta h3 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: 1.2rem;
+      line-height: 1.22;
+    }
+
+    .uso-tarjeta p {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .retorno-franja {
+      margin-top: 24px;
+      padding: 22px 28px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 181, 74, 0.11), rgba(8, 21, 33, 0.94) 55%);
+      box-shadow: inset 0 0 0 1px rgba(255, 181, 74, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .retorno-franja p {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: clamp(1.15rem, 2vw, 1.48rem);
+      line-height: 1.25;
+      color: var(--texto);
+    }
+
+    .retorno-franja span {
+      font-size: 0.94rem;
+      color: var(--dorado);
+      font-weight: 600;
+    }
+
+    /* 6. REQUISITOS HONESTOS Y TIEMPOS DE RENDER */
+    .requisitos-grilla {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .req-panel {
+      padding: clamp(26px, 3.4vw, 38px);
+      border-radius: 22px;
+      background: var(--bg-panel);
+      box-shadow:
+        0 18px 44px rgba(2, 8, 14, 0.44),
+        inset 0 0 0 1px rgba(22, 55, 76, 0.92);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .req-panel h3 {
+      margin: 0;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: 1.38rem;
+      line-height: 1.2;
+    }
+
+    .req-lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .req-lista li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      color: var(--texto-suave);
+      font-size: 0.96rem;
+      line-height: 1.5;
+    }
+
+    .req-lista strong {
+      color: var(--texto);
+      font-weight: 600;
+    }
+
+    .req-check {
+      flex-shrink: 0;
+      margin-top: 3px;
+      color: var(--cian);
+    }
+
+    .tiempos-panel {
+      background:
+        radial-gradient(420px 260px at 86% 14%, rgba(98, 230, 244, 0.1), transparent 72%),
+        var(--bg-elevado);
+      box-shadow:
+        0 18px 44px rgba(2, 8, 14, 0.46),
+        inset 0 0 0 1px rgba(98, 230, 244, 0.24);
+    }
+
+    .tiempos-sub {
+      margin: -8px 0 2px;
+      font-size: 0.9rem;
+      color: var(--texto-tenue);
+    }
+
+    .tiempo-fila {
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(6, 17, 26, 0.65);
+      box-shadow: inset 0 0 0 1px rgba(22, 55, 76, 0.9);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tiempo-nombre {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tiempo-nombre strong {
+      font-size: 1rem;
+      color: var(--texto);
+    }
+
+    .tiempo-nombre span {
+      font-size: 0.84rem;
+      color: var(--texto-tenue);
+    }
+
+    .tiempo-dato {
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      font-size: 1.38rem;
+      color: var(--cian);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .tiempo-dato.dorado {
+      color: var(--dorado);
+    }
+
+    .tiempos-nota {
+      margin: auto 0 0;
+      font-size: 0.86rem;
+      color: var(--texto-tenue);
+      line-height: 1.5;
+    }
+
+    /* 7. PRECIO Y GARANTÍA */
+    .precio-caja {
+      position: relative;
+      padding: clamp(34px, 5vw, 64px) clamp(24px, 4.8vw, 60px);
+      border-radius: 28px;
+      background:
+        radial-gradient(580px 340px at 86% 16%, rgba(124, 240, 180, 0.16), transparent 70%),
+        radial-gradient(480px 320px at 14% 86%, rgba(98, 230, 244, 0.11), transparent 70%),
+        var(--bg-panel);
+      box-shadow:
+        0 28px 72px rgba(2, 8, 14, 0.6),
+        inset 0 0 0 1px rgba(124, 240, 180, 0.32);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+      gap: clamp(28px, 4.5vw, 56px);
+      align-items: center;
+    }
+
+    .precio-detalle h2 {
+      margin: 0 0 12px;
+      font-family: var(--fuente-titulo);
+      font-weight: 800;
+      font-size: clamp(1.9rem, 3.4vw, 2.85rem);
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+    }
+
+    .precio-detalle > p {
+      margin: 0 0 22px;
+      color: var(--texto-suave);
+      font-size: 1rem;
+      max-width: 46ch;
+    }
+
+    .precio-lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px 18px;
+    }
+
+    .precio-lista li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.92rem;
+      color: var(--texto);
+    }
+
+    .precio-lista svg {
+      flex-shrink: 0;
+      color: var(--menta);
+    }
+
+    /* Radio concéntrico: 28px caja - padding visual -> 18px tarjeta interna */
+    .precio-compra-card {
+      padding: 30px 28px;
+      border-radius: 20px;
+      background: rgba(6, 17, 26, 0.78);
+      box-shadow:
+        0 18px 42px rgba(2, 8, 14, 0.5),
+        inset 0 0 0 1px rgba(98, 230, 244, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .precio-etiqueta {
+      font-size: 0.88rem;
+      color: var(--texto-suave);
+      font-weight: 500;
+    }
+
+    .precio-valor {
+      font-family: var(--fuente-marca);
+      font-weight: 800;
+      font-size: clamp(2.2rem, 4vw, 3.1rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--texto);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .precio-compra-card .btn-compra {
+      width: 100%;
+    }
+
+    .precio-seguro {
+      margin: 0;
+      width: 100%;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--texto-suave);
+    }
+
+    .garantia-bloque {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(124, 240, 180, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(124, 240, 180, 0.24);
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--texto);
+    }
+
+    .garantia-bloque svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--menta);
+    }
+
+    /* 8. PREGUNTAS FRECUENTES */
+    .faq-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 860px;
+    }
+
+    .faq-item {
+      border-radius: 18px;
+      background: var(--bg-panel);
+      box-shadow:
+        0 14px 34px rgba(2, 8, 14, 0.36),
+        inset 0 0 0 1px rgba(22, 55, 76, 0.92);
+      transition: box-shadow 200ms ease, background-color 200ms ease;
+    }
+
+    .faq-item[open] {
+      background: var(--bg-elevado);
+      box-shadow:
+        0 18px 42px rgba(2, 8, 14, 0.48),
+        inset 0 0 0 1px rgba(98, 230, 244, 0.34);
+    }
+
+    .faq-item summary {
+      list-style: none;
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      cursor: pointer;
+      font-family: var(--fuente-titulo);
+      font-weight: 700;
+      font-size: 1.14rem;
+      line-height: 1.28;
+      color: var(--texto);
+      min-height: 44px;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-mas {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(98, 230, 244, 0.09);
+      box-shadow: inset 0 0 0 1px rgba(98, 230, 244, 0.24);
+      color: var(--cian);
+      transition: transform 240ms var(--ease-out-expo), background-color 180ms ease;
+    }
+
+    .faq-item[open] .faq-mas {
+      transform: rotate(45deg);
+      background: rgba(98, 230, 244, 0.18);
+    }
+
+    .faq-respuesta {
+      padding: 0 26px 22px;
+      color: var(--texto-suave);
+      font-size: 0.96rem;
+      line-height: 1.62;
+      max-width: 68ch;
+    }
+
+    .faq-respuesta p {
+      margin: 0;
+    }
+
+    /* 9. PIE DE PÁGINA */
+    .pie {
+      padding: 28px 0 46px;
+      box-shadow: inset 0 1px 0 rgba(22, 55, 76, 0.68);
+      color: var(--texto-tenue);
+      font-size: 0.92rem;
+    }
+
+    .pie-interior {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .pie-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .pie-links a {
+      padding: 8px 0;
+      color: var(--texto-suave);
+      font-weight: 500;
+      transition: color 180ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .pie-links a:hover {
+        color: var(--cian);
+      }
+    }
+
+    /* Responsive tablet y celular */
+    @media (max-width: 980px) {
+      .hero {
+        min-height: auto;
+        padding: 24px 0 46px;
+      }
+
+      .hero-grilla {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .hero-video-tarjeta {
+        width: min(330px, 100%);
+      }
+
+      .pista-scroll {
+        display: none;
+      }
+
+      .reels-grilla {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .pasos {
+        grid-template-columns: 1fr;
+      }
+
+      .pasos-linea {
+        display: none;
+      }
+
+      .incluye-grilla {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .incluye-item,
+      .incluye-item:nth-child(3n),
+      .incluye-item:nth-child(n + 4) {
+        box-shadow:
+          inset -1px 0 0 rgba(22, 55, 76, 0.85),
+          inset 0 -1px 0 rgba(22, 55, 76, 0.85);
+      }
+
+      .usos-grilla {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .requisitos-grilla,
+      .precio-caja {
+        grid-template-columns: 1fr;
+      }
+
+      .encabezado-seccion {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .contenedor {
+        width: calc(100% - 28px);
+      }
+
+      /* En celular bajamos el ruido para mantener 60 fps limpios */
+      .grano-fondo {
+        animation: none;
+        opacity: 0.025;
+      }
+
+      .cabecera-interior {
+        height: 60px;
+      }
+
+      .marca-nombre {
+        display: none;
+      }
+
+      .nav {
+        gap: 14px;
+        font-size: 0.88rem;
+      }
+
+      .nav .ocultar-movil {
+        display: none;
+      }
+
+      .nav-cta {
+        padding: 8px 15px;
+      }
+
+      .hero {
+        padding: 18px 0 36px;
+      }
+
+      .hero-etiqueta {
+        margin-bottom: 14px;
+        font-size: 0.84rem;
+      }
+
+      .hero h1 {
+        font-size: clamp(1.94rem, 7.9vw, 2.48rem);
+        line-height: 1.06;
+        max-width: none;
+      }
+
+      .hero-subtitulo {
+        margin: 14px 0 22px;
+        font-size: 0.96rem;
+      }
+
+      .hero-acciones {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .btn {
+        min-height: 46px;
+        padding: 12px 14px;
+        font-size: 0.92rem;
+      }
+
+      .hero-video-tarjeta {
+        width: min(296px, 100%);
+        border-radius: 22px;
+        padding: 8px;
+      }
+
+      .hero-video-marco {
+        border-radius: 14px;
+        max-height: 430px;
+      }
+
+      .marquee-banda {
+        padding: 14px 0;
+      }
+
+      .marquee-item {
+        font-size: 0.98rem;
+        gap: 20px;
+        padding-right: 20px;
+      }
+
+      .reels-grilla {
+        gap: 12px;
+      }
+
+      .reel-tarjeta {
+        border-radius: 16px;
+        padding: 6px;
+      }
+
+      .reel-marco {
+        border-radius: 10px;
+      }
+
+      .reel-info {
+        padding: 10px 6px 8px;
+      }
+
+      .reel-info h3 {
+        font-size: 0.94rem;
+      }
+
+      .reel-info p {
+        font-size: 0.8rem;
+      }
+
+      .indicador-play {
+        width: 34px;
+        height: 34px;
+        right: 9px;
+        bottom: 9px;
+      }
+
+      .incluye-grilla,
+      .usos-grilla,
+      .precio-lista {
+        grid-template-columns: 1fr;
+      }
+
+      .incluye-item {
+        box-shadow: inset 0 -1px 0 rgba(22, 55, 76, 0.85);
+      }
+
+      .incluye-item:last-child {
+        box-shadow: none;
+      }
+
+      .precio-compra-card {
+        padding: 24px 20px;
+      }
+
+      .faq-item summary {
+        padding: 18px 20px;
+        font-size: 1.04rem;
+      }
+
+      .faq-respuesta {
+        padding: 0 20px 18px;
+      }
+    }
+
+    /* Respeto estricto a prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      .cursor-punto,
+      .cursor-aro {
+        display: none !important;
+      }
+
+      .grano-fondo,
+      .punto-vivo {
+        animation: none;
+      }
+
+      .btn,
+      .btn-compra,
+      .nav a:not(.nav-cta),
+      .nav a:not(.nav-cta)::after,
+      .nav-cta,
+      .incluye-item,
+      .incluye-item::before,
+      .incluye-item::after,
+      .uso-tarjeta,
+      .reel-tarjeta,
+      .reel-marco video,
+      .hero-video-marco video,
+      .indicador-play,
+      .paso,
+      .faq-item,
+      .faq-mas,
+      .pie-links a {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Grano sutil de fondo -->
+  <div class="grano-fondo" aria-hidden="true"></div>
+
+  <!-- Barra fina de progreso de scroll -->
+  <div class="barra-progreso" aria-hidden="true">
+    <div class="barra-progreso-relleno" id="progreso-scroll"></div>
+  </div>
+
+  <!-- Cursor personalizado (solo dispositivos con mouse) -->
+  <div class="cursor-punto" id="cursor-punto" aria-hidden="true"></div>
+  <div class="cursor-aro" id="cursor-aro" aria-hidden="true">
+    <span class="cursor-etiqueta" id="cursor-etiqueta">Ver</span>
+  </div>
+
+  <header class="cabecera">
+    <div class="contenedor cabecera-interior">
+      <a class="marca" href="../" aria-label="Volver al portafolio aic_od">
+        <span class="marca-logo">aic_od</span>
+        <span class="marca-nombre">Videos 3D con IA</span>
+      </a>
+      <nav class="nav" aria-label="Navegación principal">
+        <a href="#ejemplos">Ejemplos</a>
+        <a class="ocultar-movil" href="#como-funciona">Cómo funciona</a>
+        <a class="ocultar-movil" href="#incluye">Qué incluye</a>
+        <a class="ocultar-movil" href="#faq">Preguntas</a>
+        <a class="nav-cta btn-magnetico" href="#precio" data-magnetic>
+          <span class="btn-magnetico-texto">Comprar ahora</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- 1. HERO -->
+    <section class="hero" id="hero">
+      <div class="contenedor hero-grilla" id="hero-grilla">
+        <div class="hero-texto" id="hero-texto">
+          <p class="hero-etiqueta" id="hero-etiqueta">
+            <span class="punto-vivo" aria-hidden="true"></span>
+            Skill de Blender para Claude · En español
+          </p>
+          <h1 id="hero-titulo">Tu logo y tus productos en 3D de comercial de TV… escritos por la IA</h1>
+          <p class="hero-subtitulo" id="hero-subtitulo">
+            Instalas la skill <strong>Videos 3D con IA</strong> en Claude, le pides el video en español y Claude escribe la escena en Blender, la prueba, la renderiza y te entrega el MP4. No necesitas saber Blender.
+          </p>
+          <div class="hero-acciones" id="hero-acciones">
+            <a class="btn btn-primario btn-magnetico" href="https://pay.hotmart.com/P108861908Q" data-magnetic>
+              <span class="btn-magnetico-texto">Comprar ahora</span>
+            </a>
+            <a class="btn btn-secundario btn-magnetico" href="#ejemplos" data-magnetic>
+              <span class="btn-magnetico-texto">Ver ejemplos</span>
+            </a>
+          </div>
+          <p class="hero-nota" id="hero-nota">Pago seguro por Hotmart · Acceso inmediato · Garantía de 7 días</p>
+        </div>
+
+        <div class="hero-escenario" id="hero-escenario">
+          <div class="hero-video-tarjeta" id="hero-video-tarjeta">
+            <div class="hero-video-marco" data-video-box data-hero-video>
+              <video muted loop playsinline preload="metadata" poster="videos/aura.jpg">
+                <source src="videos/aura.mp4" type="video/mp4">
+              </video>
+              <span class="indicador-play" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+            </div>
+            <div class="hero-prompt-barra">
+              <span class="hero-prompt-signo">&gt;_</span>
+              <span><strong>Pedido a Claude:</strong> “Hazme un comercial 3D fotorrealista del perfume AURA con gotas de agua y luz dorada”</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pista-scroll" id="pista-scroll" aria-hidden="true">
+        <span class="pista-scroll-linea"></span>
+        <span>Desliza</span>
+      </div>
+    </section>
+
+    <!-- FRANJA MARQUEE INFINITA REACTIVA AL SCROLL -->
+    <div class="marquee-banda" aria-hidden="true">
+      <div class="marquee-pista" id="marquee-pista">
+        <div class="marquee-grupo">
+          <span class="marquee-item">5 PLANTILLAS 3D <span class="marquee-punto">·</span></span>
+          <span class="marquee-item contorno">BLENDER 4.2+ <span class="marquee-punto">·</span></span>
+          <span class="marquee-item">IMPORTA TU SVG <span class="marquee-punto">·</span></span>
+          <span class="marquee-item contorno">CLAUDE CODE <span class="marquee-punto">·</span></span>
+          <span class="marquee-item">USO COMERCIAL <span class="marquee-punto">·</span></span>
+          <span class="marquee-item contorno">RENDER VIGILADO <span class="marquee-punto">·</span></span>
+        </div>
+        <div class="marquee-grupo">
+          <span class="marquee-item">5 PLANTILLAS 3D <span class="marquee-punto">·</span></span>
+          <span class="marquee-item contorno">BLENDER 4.2+ <span class="marquee-punto">·</span></span>
+          <span class="marquee-item">IMPORTA TU SVG <span class="marquee-punto">·</span></span>
+          <span class="marquee-item contorno">CLAUDE CODE <span class="marquee-punto">·</span></span>
+          <span class="marquee-item">USO COMERCIAL <span class="marquee-punto">·</span></span>
+          <span class="marquee-item contorno">RENDER VIGILADO <span class="marquee-punto">·</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. GALERÍA DE EJEMPLOS -->
+    <section class="bloque" id="ejemplos">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-seccion">Renderizado con esta misma skill</h2>
+          <p class="bajada-seccion">Pasa el cursor o toca cualquier video para verlo en movimiento. Sin animar cuadros a mano.</p>
+        </div>
+
+        <div class="reels-grilla" id="reels-grilla">
+          <article class="reel-tarjeta">
+            <div class="reel-marco" data-video-box>
+              <video muted loop playsinline preload="none" poster="videos/logo-lujo.jpg">
+                <source src="videos/logo-lujo.mp4" type="video/mp4">
+              </video>
+              <span class="indicador-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+            </div>
+            <div class="reel-info">
+              <h3>BARBER KING</h3>
+              <p>Logo de lujo en oro · Luz de estudio</p>
+            </div>
+          </article>
+
+          <article class="reel-tarjeta">
+            <div class="reel-marco" data-video-box>
+              <video muted loop playsinline preload="none" poster="videos/aura.jpg">
+                <source src="videos/aura.mp4" type="video/mp4">
+              </video>
+              <span class="indicador-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+            </div>
+            <div class="reel-info">
+              <h3>AURA — perfume</h3>
+              <p>Anuncio fotorrealista · Vidrio y agua</p>
+            </div>
+          </article>
+
+          <article class="reel-tarjeta">
+            <div class="reel-marco" data-video-box>
+              <video muted loop playsinline preload="none" poster="videos/nexus.jpg">
+                <source src="videos/nexus.mp4" type="video/mp4">
+              </video>
+              <span class="indicador-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+            </div>
+            <div class="reel-info">
+              <h3>NEXUS</h3>
+              <p>Logo neón animado · Partículas 3D</p>
+            </div>
+          </article>
+
+          <article class="reel-tarjeta">
+            <div class="reel-marco" data-video-box>
+              <video muted loop playsinline preload="none" poster="videos/mundo-neon.jpg">
+                <source src="videos/mundo-neon.mp4" type="video/mp4">
+              </video>
+              <span class="indicador-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+            </div>
+            <div class="reel-info">
+              <h3>Mundo neón</h3>
+              <p>Escenario 3D futurista · Recorrido</p>
+            </div>
+          </article>
+        </div>
+
+        <p class="galeria-nota">Todos los clips salieron directo de Blender 4.2+ usando las plantillas incluidas en la skill.</p>
+      </div>
+    </section>
+
+    <!-- 3. CÓMO FUNCIONA (3 PASOS) -->
+    <section class="bloque" id="como-funciona">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-seccion">Cómo funciona en 3 pasos</h2>
+          <p class="bajada-seccion">Sin abrir menús imposibles ni aprender nodos de Blender. Hablas con Claude y el código trabaja por ti.</p>
+        </div>
+
+        <div class="pasos" id="pasos-lista">
+          <div class="pasos-linea" id="pasos-linea" aria-hidden="true"></div>
+
+          <article class="paso">
+            <span class="paso-num">01</span>
+            <h3>Instalas la skill</h3>
+            <p>Descargas el paquete, copias la carpeta en Claude Code o la app de escritorio y sigues la guía en español para dejar Blender y FFmpeg listos.</p>
+          </article>
+
+          <article class="paso">
+            <span class="paso-num">02</span>
+            <h3>Le pides el video a Claude en español</h3>
+            <p>Le dices qué logo (incluso tu SVG) o qué producto quieres animar. Claude escribe la escena en Blender, renderiza cuadros de prueba y ajusta luces y cámara.</p>
+          </article>
+
+          <article class="paso">
+            <span class="paso-num">03</span>
+            <h3>Recibes tu MP4 listo</h3>
+            <p>El lanzador vigila el render completo y exporta tu video en alta calidad, listo para Reels, TikTok, Shorts, YouTube o para entregarlo a un cliente.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. QUÉ INCLUYE -->
+    <section class="bloque" id="incluye">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-seccion">Qué incluye la skill</h2>
+          <p class="bajada-seccion">Todo lo que uso en mis propios videos 3D, empaquetado para que Claude lo ejecute en tu PC.</p>
+        </div>
+
+        <div class="incluye-grilla" id="incluye-grilla">
+          <article class="incluye-item" style="--acento: var(--dorado);" data-spotlight>
+            <div class="incluye-icono" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2 2 7l10 5 10-5-10-5Z"></path>
+                <path d="m2 17 10 5 10-5"></path>
+                <path d="m2 12 10 5 10-5"></path>
+              </svg>
+            </div>
+            <h3>5 plantillas listas</h3>
+            <p>Logo de lujo en oro, Anuncio de perfume fotorrealista, Logo neón animado, Mundo neón y Producto animado. Todas personalizables por texto.</p>
+          </article>
+
+          <article class="incluye-item" style="--acento: var(--cian);" data-spotlight>
+            <div class="incluye-icono" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </div>
+            <h3>Kit 3D (<span class="codigo-inline">kit3d.py</span>)</h3>
+            <p>Librería lista con materiales físicos (oro, vidrio, agua, neón), cámaras cinematográficas, iluminación de estudio y movimientos suaves.</p>
+          </article>
+
+          <article class="incluye-item" style="--acento: var(--menta);" data-spotlight>
+            <div class="incluye-icono" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+            </div>
+            <h3>Lanzador con render vigilado</h3>
+            <p>Supervisa cada cuadro, evita cortes silenciosos y exporta el MP4 final en alta calidad con FFmpeg automáticamente.</p>
+          </article>
+
+          <article class="incluye-item" style="--acento: var(--cian);" data-spotlight>
+            <div class="incluye-icono" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                <path d="M2 2l7.586 7.586"></path>
+                <circle cx="11" cy="11" r="2"></circle>
+              </svg>
+            </div>
+            <h3>Importa tu logo en SVG</h3>
+            <p>Pásale a Claude el archivo SVG de tu marca o de un negocio cliente y lo convierte en geometría 3D real con volumen, bisel y reflejos.</p>
+          </article>
+
+          <article class="incluye-item" style="--acento: var(--dorado);" data-spotlight>
+            <div class="incluye-icono" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="13" height="16" rx="2"></rect>
+                <rect x="17" y="8" width="5" height="12" rx="1"></rect>
+              </svg>
+            </div>
+            <h3>Vertical, horizontal o cuadrado</h3>
+            <p>Pide el mismo video en 9:16 para Reels/TikTok/Shorts, 16:9 para YouTube y pantallas, o 1:1 para pauta y feed.</p>
+          </article>
+
+          <article class="incluye-item" style="--acento: var(--menta);" data-spotlight>
+            <div class="incluye-icono" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+            </div>
+            <h3>Guía paso a paso en español</h3>
+            <p>Instalación clara desde cero, ejemplos de pedidos que funcionan a la primera y solución a los errores más comunes.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PARA QUIÉN ES / IDEAS PARA VENDER -->
+    <section class="bloque" id="para-quien">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-seccion">Hecha para creadores, editores y freelancers</h2>
+          <p class="bajada-seccion">Ideal si haces videos para tu marca o si vendes contenido y piezas visuales a negocios locales y agencias.</p>
+        </div>
+
+        <div class="usos-grilla" id="usos-grilla">
+          <article class="uso-tarjeta">
+            <span class="uso-tipo">Barberías y salones</span>
+            <h3>Logo 3D en oro o neón</h3>
+            <p>Intros y cierres de lujo para reels de cortes, pantallas del local y perfiles de Instagram.</p>
+          </article>
+
+          <article class="uso-tarjeta">
+            <span class="uso-tipo">Perfumerías y cosmética</span>
+            <h3>Anuncio fotorrealista</h3>
+            <p>Frascos, envases y lanzamientos con vidrio, reflejos y gotas de agua tipo comercial de TV.</p>
+          </article>
+
+          <article class="uso-tarjeta">
+            <span class="uso-tipo">Restaurantes y cafés</span>
+            <h3>Piezas para pauta local</h3>
+            <p>Identidad en movimiento para promociones, inauguraciones y anuncios cortos que destacan en el feed.</p>
+          </article>
+
+          <article class="uso-tarjeta">
+            <span class="uso-tipo">Marcas personales</span>
+            <h3>Intros y separadores</h3>
+            <p>Aperturas para YouTube, cursos digitales o reels con un nivel visual que parece de estudio 3D.</p>
+          </article>
+        </div>
+
+        <div class="retorno-franja" id="retorno-franja">
+          <p>Un solo video a un negocio puede pagar la skill.</p>
+          <span>Incluye uso comercial de todo lo que renderices</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. REQUISITOS HONESTOS -->
+    <section class="bloque" id="requisitos">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-seccion">Requisitos y tiempos reales</h2>
+          <p class="bajada-seccion">Sin letra pequeña: esto es lo que necesitas en tu equipo y cuánto tarda cada tipo de video.</p>
+        </div>
+
+        <div class="requisitos-grilla" id="requisitos-grilla">
+          <div class="req-panel">
+            <h3>Qué necesitas para usarla</h3>
+            <ul class="req-lista">
+              <li>
+                <svg class="req-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span><strong>Claude con Claude Code</strong> (plan con acceso a Claude Code o app de escritorio con soporte de skills).</span>
+              </li>
+              <li>
+                <svg class="req-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span><strong>Blender 4.2 o superior</strong> — programa gratuito de código abierto.</span>
+              </li>
+              <li>
+                <svg class="req-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span><strong>FFmpeg</strong> — herramienta gratuita para unir y exportar el MP4 en alta calidad.</span>
+              </li>
+              <li>
+                <svg class="req-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span><strong>PC con tarjeta gráfica recomendada</strong> (NVIDIA ideal para render rápido en Cycles y EEVEE).</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="req-panel tiempos-panel">
+            <h3>Tiempos reales de render</h3>
+            <p class="tiempos-sub">Medidos en una NVIDIA RTX 4060 por cada clip de 6 segundos:</p>
+
+            <div class="tiempo-fila">
+              <div class="tiempo-nombre">
+                <strong>Estilizado</strong>
+                <span>Logos en oro, neón, mundo neón</span>
+              </div>
+              <span class="tiempo-dato">4–7 min</span>
+            </div>
+
+            <div class="tiempo-fila">
+              <div class="tiempo-nombre">
+                <strong>Fotorrealista</strong>
+                <span>Vidrio, agua, reflejos tipo AURA</span>
+              </div>
+              <span class="tiempo-dato dorado">35–60 min</span>
+            </div>
+
+            <p class="tiempos-nota">Sin tarjeta gráfica dedicada también puedes renderizar con procesador, pero los tiempos suben bastante.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PRECIO Y GARANTÍA -->
+    <section class="bloque" id="precio">
+      <div class="contenedor">
+        <div class="precio-caja" id="precio-caja">
+          <div class="precio-detalle">
+            <h2 class="titulo-seccion">Empieza hoy a crear videos 3D con Claude</h2>
+            <p>Descargas la skill completa una sola vez, la instalas en tu Claude y generas todos los videos 3D que quieras para tu marca o tus clientes.</p>
+
+            <ul class="precio-lista">
+              <li>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>5 plantillas 3D listas</span>
+              </li>
+              <li>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Kit 3D (<span class="codigo-inline">kit3d.py</span>)</span>
+              </li>
+              <li>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Lanzador con render vigilado</span>
+              </li>
+              <li>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Importación de logos SVG</span>
+              </li>
+              <li>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Vertical, horizontal y cuadrado</span>
+              </li>
+              <li>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Guía de instalación en español</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="precio-compra-card">
+            <span class="precio-etiqueta">Videos 3D con IA — Skill de Blender para Claude</span>
+            <div class="precio-valor">USD 27</div>
+
+            <a class="btn-compra btn-magnetico" href="https://pay.hotmart.com/P108861908Q" data-magnetic>
+              <span class="btn-magnetico-texto">Comprar ahora</span>
+            </a>
+
+            <p class="precio-seguro">Pago seguro por Hotmart · Acceso inmediato</p>
+
+            <div class="garantia-bloque">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <polyline points="9 12 11 14 15 10"></polyline>
+              </svg>
+              <span>Garantía de 7 días de Hotmart: si no te sirve, te devuelven tu dinero.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. PREGUNTAS FRECUENTES -->
+    <section class="bloque" id="faq">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <h2 class="titulo-seccion">Preguntas frecuentes</h2>
+          <p class="bajada-seccion">Dudas directas antes de instalarla en tu computador.</p>
+        </div>
+
+        <div class="faq-lista" id="faq-lista">
+          <details class="faq-item" open>
+            <summary>
+              <span>¿Necesito saber Blender?</span>
+              <span class="faq-mas" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </span>
+            </summary>
+            <div class="faq-respuesta">
+              <p>No. Esa es justamente la idea de la skill: tú le pides el video a Claude en español y Claude escribe el script de Blender, revisa cuadros de prueba, corrige encuadres y lanza el render final hasta entregarte el MP4.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>¿Funciona en Mac?</span>
+              <span class="faq-mas" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </span>
+            </summary>
+            <div class="faq-respuesta">
+              <p>Sí. Claude, Blender 4.2+ y FFmpeg corren en macOS (en Mac con chip Apple Silicon el motor Metal ayuda bastante). Igual, para los renders fotorrealistas más pesados, una PC con gráfica NVIDIA sigue siendo la opción más rápida.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>¿Necesito GPU (tarjeta gráfica)?</span>
+              <span class="faq-mas" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </span>
+            </summary>
+            <div class="faq-respuesta">
+              <p>Es muy recomendada, sobre todo NVIDIA. Con una RTX 4060 un clip estilizado de 6 s toma entre 4 y 7 minutos, y uno fotorrealista entre 35 y 60 minutos. Sin GPU dedicada Blender puede renderizar con CPU, pero los tiempos serán mucho más largos.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>¿Puedo usar los videos para clientes?</span>
+              <span class="faq-mas" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </span>
+            </summary>
+            <div class="faq-respuesta">
+              <p>Sí, tienes uso comercial completo de todos los videos que renderices. Puedes venderlos a barberías, tiendas, marcas o agencias y publicarlos donde quieras sin pagar regalías. Lo único que no se permite es revender o compartir los archivos de la skill.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>¿Cómo la instalo?</span>
+              <span class="faq-mas" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </span>
+            </summary>
+            <div class="faq-respuesta">
+              <p>Al terminar el pago en Hotmart recibes acceso inmediato a los archivos y a la guía paso a paso en español. Instalas Blender 4.2+ y FFmpeg (ambos gratis), copias la carpeta de la skill en tu Claude y en pocos minutos puedes pedir tu primer video 3D.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 9. PIE DE PÁGINA -->
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>Hecho por Thomas Rey · aic_od</span>
+      <div class="pie-links">
+        <a href="../">Portafolio</a>
+        <a href="https://wa.me/573137109826" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Respeta prefers-reduced-motion con soporte para el override ?anim (igual que el portafolio)
+      const reduceMovimiento = !/[?&]anim/.test(location.search) && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (/[?&]anim/.test(location.search)) {
+        for (const h of document.styleSheets) {
+          try {
+            for (let i = h.cssRules.length - 1; i >= 0; i--) {
+              if (h.cssRules[i].media && /reduced-motion/.test(h.cssRules[i].media.mediaText)) {
+                h.deleteRule(i);
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      const tieneMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const esMovil = window.matchMedia('(max-width: 768px)').matches;
+      const esTactil = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+
+      // --- Interacciones de video (hover en PC, toque + IntersectionObserver en celular) ---
+      const cajasVideo = Array.from(document.querySelectorAll('[data-video-box]'));
+
+      function reproducir(caja) {
+        const vid = caja.querySelector('video');
+        const tarjeta = caja.closest('.reel-tarjeta, .hero-video-tarjeta');
+        if (!vid) return;
+        const p = vid.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { if (tarjeta) tarjeta.classList.add('reproduciendo'); }).catch(() => {});
+        } else if (tarjeta) {
+          tarjeta.classList.add('reproduciendo');
+        }
+      }
+
+      function pausar(caja) {
+        const vid = caja.querySelector('video');
+        const tarjeta = caja.closest('.reel-tarjeta, .hero-video-tarjeta');
+        if (!vid) return;
+        vid.pause();
+        if (tarjeta) tarjeta.classList.remove('reproduciendo');
+      }
+
+      cajasVideo.forEach(caja => {
+        const esHero = caja.hasAttribute('data-hero-video');
+
+        if (!esTactil && !esHero) {
+          caja.addEventListener('mouseenter', () => reproducir(caja));
+          caja.addEventListener('mouseleave', () => pausar(caja));
+        }
+
+        caja.addEventListener('click', () => {
+          const vid = caja.querySelector('video');
+          if (!vid) return;
+          if (vid.paused) {
+            if (!esHero) {
+              cajasVideo.forEach(otra => {
+                if (otra !== caja && !otra.hasAttribute('data-hero-video')) pausar(otra);
+              });
+            }
+            reproducir(caja);
+          } else {
+            pausar(caja);
+          }
+        });
+      });
+
+      // El video AURA del hero reproduce en silencio si no está activo reduced-motion
+      const cajaHeroVideo = document.querySelector('[data-hero-video]');
+      if (cajaHeroVideo && !reduceMovimiento) {
+        reproducir(cajaHeroVideo);
+      }
+
+      if ('IntersectionObserver' in window && esTactil && !reduceMovimiento) {
+        const obsVideo = new IntersectionObserver((entradas) => {
+          entradas.forEach(e => {
+            if (e.isIntersecting && e.intersectionRatio >= 0.65) {
+              reproducir(e.target);
+            } else {
+              pausar(e.target);
+            }
+          });
+        }, { threshold: [0.2, 0.65] });
+
+        cajasVideo.forEach(caja => obsVideo.observe(caja));
+      }
+
+      // --- Brillo sutil bajo el cursor en tarjetas "Qué incluye" (solo PC) ---
+      if (tieneMouse && !reduceMovimiento) {
+        document.querySelectorAll('[data-spotlight]').forEach(tarjeta => {
+          tarjeta.addEventListener('pointermove', (e) => {
+            const r = tarjeta.getBoundingClientRect();
+            tarjeta.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            tarjeta.style.setProperty('--my', `${e.clientY - r.top}px`);
+          }, { passive: true });
+        });
+      }
+
+      // --- Motor de animaciones: GSAP 3.13 + ScrollTrigger + SplitText + Lenis ---
+      let tlHero = null;
+      let lenis = null;
+      let velocidadScroll = 0;
+
+      function iniciarAnimacionesPro() {
+        const gsap = window.gsap;
+        const ScrollTrigger = window.ScrollTrigger;
+        const SplitText = window.SplitText;
+
+        if (!gsap || !ScrollTrigger) return;
+
+        gsap.registerPlugin(ScrollTrigger);
+        if (SplitText) gsap.registerPlugin(SplitText);
+
+        // 1. Barra de progreso de scroll en cian (GPU scaleX)
+        const barraProgreso = document.getElementById('progreso-scroll');
+        if (barraProgreso) {
+          gsap.to(barraProgreso, {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: document.documentElement,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.12,
+            },
+          });
+        }
+
+        if (reduceMovimiento) return;
+
+        // 2. Lenis (scroll suave) sincronizado con ScrollTrigger y gsap.ticker
+        if (typeof window.Lenis === 'function') {
+          lenis = new window.Lenis({
+            duration: esMovil ? 0.95 : 1.15,
+            easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
+            smoothWheel: true,
+            touchMultiplier: 1.4,
+          });
+
+          lenis.on('scroll', (e) => {
+            velocidadScroll = e.velocity || 0;
+            ScrollTrigger.update();
+          });
+
+          gsap.ticker.add((time) => {
+            lenis.raf(time * 1000);
+          });
+          gsap.ticker.lagSmoothing(0);
+
+          // Anclas suaves con Lenis
+          document.querySelectorAll('a[href^="#"]').forEach(enlace => {
+            enlace.addEventListener('click', (e) => {
+              const destino = enlace.getAttribute('href');
+              if (!destino || destino === '#') return;
+              const nodo = document.querySelector(destino);
+              if (!nodo) return;
+              e.preventDefault();
+              lenis.scrollTo(nodo, { offset: -70 });
+            });
+          });
+        }
+
+        // 3. Entrada orquestada del hero con SplitText
+        const heroTitulo = document.getElementById('hero-titulo');
+        const heroEtiqueta = document.getElementById('hero-etiqueta');
+        const heroSub = document.getElementById('hero-subtitulo');
+        const heroAcciones = document.getElementById('hero-acciones');
+        const heroNota = document.getElementById('hero-nota');
+        const heroEscenario = document.getElementById('hero-escenario');
+        const pistaScroll = document.getElementById('pista-scroll');
+
+        let splitHero = null;
+        if (SplitText && heroTitulo) {
+          splitHero = SplitText.create(heroTitulo, {
+            type: 'lines,words',
+            mask: 'lines',
+          });
+        }
+
+        const palabrasHero = splitHero ? splitHero.words : [heroTitulo];
+
+        gsap.set(palabrasHero, { yPercent: 115, opacity: 0 });
+        gsap.set([heroEtiqueta, heroSub, heroAcciones, heroNota], { y: 18, opacity: 0 });
+        gsap.set(heroEscenario, { scale: 0.92, y: 26, opacity: 0 });
+        if (pistaScroll) gsap.set(pistaScroll, { opacity: 0, y: 10 });
+
+        tlHero = gsap.timeline({ defaults: { ease: 'expo.out' } });
+
+        tlHero
+          .to(heroEtiqueta, { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out' }, 0.05)
+          .to(palabrasHero, {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.74,
+            stagger: 0.032,
+            ease: 'power4.out',
+          }, 0.1)
+          .to(heroEscenario, {
+            scale: 1,
+            y: 0,
+            opacity: 1,
+            duration: 0.82,
+            ease: 'power3.out',
+          }, 0.14)
+          .to(heroSub, { y: 0, opacity: 1, duration: 0.52, ease: 'power3.out' }, 0.28)
+          .to(heroAcciones, { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, 0.36)
+          .to(heroNota, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' }, 0.44);
+
+        if (pistaScroll) {
+          tlHero.to(pistaScroll, { opacity: 1, y: 0, duration: 0.45 }, 0.54);
+          gsap.to(pistaScroll, {
+            opacity: 0,
+            y: -12,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '#hero',
+              start: 'top top',
+              end: '+=160',
+              scrub: true,
+            },
+          });
+        }
+
+        // 4. Parallax suave del hero en escritorio
+        if (!esMovil) {
+          gsap.to('#hero-grilla', {
+            yPercent: 8,
+            scale: 0.96,
+            opacity: 0.28,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '#hero',
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
+
+        // 5. Franja marquee infinita que acelera con la velocidad del scroll
+        const marqueePista = document.getElementById('marquee-pista');
+        if (marqueePista) {
+          let desplazamiento = 0;
+          let empujeExtra = 0;
+          let direccion = 1;
+          const velocidadBase = esMovil ? 38 : 54;
+
+          gsap.ticker.add((_, deltaMs) => {
+            const dt = Math.min(deltaMs || 16.6, 50) / 1000;
+            if (Math.abs(velocidadScroll) > 0.1) {
+              direccion = velocidadScroll >= 0 ? 1 : -1;
+              empujeExtra = Math.min(Math.abs(velocidadScroll) * 14, 400);
+            } else {
+              empujeExtra *= 0.92;
+            }
+
+            const anchoCiclo = marqueePista.scrollWidth / 2;
+            if (anchoCiclo > 0) {
+              desplazamiento -= (velocidadBase + empujeExtra) * direccion * dt;
+              if (desplazamiento <= -anchoCiclo) desplazamiento += anchoCiclo;
+              if (desplazamiento > 0) desplazamiento -= anchoCiclo;
+              marqueePista.style.transform = `translate3d(${desplazamiento}px, 0, 0)`;
+            }
+            velocidadScroll *= 0.9;
+          });
+        }
+
+        // 6. Títulos de sección con máscara por líneas/palabras (SplitText)
+        document.querySelectorAll('.titulo-seccion').forEach(titulo => {
+          let objetivos = [titulo];
+          if (SplitText) {
+            const split = SplitText.create(titulo, {
+              type: 'lines,words',
+              mask: 'lines',
+            });
+            objetivos = split.words;
+          }
+
+          gsap.from(objetivos, {
+            yPercent: 115,
+            opacity: 0,
+            duration: 0.76,
+            stagger: 0.042,
+            ease: 'power4.out',
+            scrollTrigger: {
+              trigger: titulo,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+        });
+
+        document.querySelectorAll('.bajada-seccion').forEach(bajada => {
+          gsap.from(bajada, {
+            y: 16,
+            opacity: 0,
+            duration: 0.62,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: bajada,
+              start: 'top 88%',
+              once: true,
+            },
+          });
+        });
+
+        // 7. Galería de ejemplos (4 tarjetas 9:16 con stagger y leve rotación)
+        gsap.from('.reel-tarjeta', {
+          y: 46,
+          rotation: 2.1,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.78,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'rotation',
+          scrollTrigger: {
+            trigger: '#reels-grilla',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        // 8. Pasos + línea conectora
+        const pasosLinea = document.getElementById('pasos-linea');
+        if (pasosLinea && !esMovil) {
+          gsap.from(pasosLinea, {
+            scaleX: 0,
+            duration: 0.85,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '#pasos-lista',
+              start: 'top 82%',
+              once: true,
+            },
+          });
+        }
+
+        gsap.from('.paso', {
+          y: 30,
+          opacity: 0,
+          duration: 0.68,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '#pasos-lista',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        // 9. Qué incluye, casos de uso, requisitos y caja de precio
+        gsap.from('.incluye-item', {
+          y: 24,
+          opacity: 0,
+          duration: 0.64,
+          stagger: 0.07,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '#incluye-grilla',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.uso-tarjeta', {
+          y: 26,
+          opacity: 0,
+          duration: 0.64,
+          stagger: 0.08,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '#usos-grilla',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('#precio-caja', {
+          y: 32,
+          scale: 0.97,
+          opacity: 0,
+          duration: 0.74,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '#precio-caja',
+            start: 'top 86%',
+            once: true,
+          },
+        });
+
+        // 10. Botones magnéticos + cursor personalizado (solo dispositivos con mouse)
+        if (tieneMouse) {
+          iniciarBotonesMagneticos(gsap);
+          iniciarCursorPersonalizado();
+        }
+      }
+
+      function iniciarBotonesMagneticos(gsap) {
+        document.querySelectorAll('[data-magnetic]').forEach(boton => {
+          const texto = boton.querySelector('.btn-magnetico-texto');
+          const moverX = gsap.quickTo(boton, 'x', { duration: 0.35, ease: 'power3.out' });
+          const moverY = gsap.quickTo(boton, 'y', { duration: 0.35, ease: 'power3.out' });
+          const textoX = texto ? gsap.quickTo(texto, 'x', { duration: 0.35, ease: 'power3.out' }) : null;
+          const textoY = texto ? gsap.quickTo(texto, 'y', { duration: 0.35, ease: 'power3.out' }) : null;
+
+          boton.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const r = boton.getBoundingClientRect();
+            const dx = e.clientX - (r.left + r.width / 2);
+            const dy = e.clientY - (r.top + r.height / 2);
+            moverX(dx * 0.24);
+            moverY(dy * 0.28);
+            if (textoX && textoY) {
+              textoX(dx * 0.1);
+              textoY(dy * 0.12);
+            }
+          }, { passive: true });
+
+          boton.addEventListener('pointerleave', () => {
+            gsap.to(boton, { x: 0, y: 0, duration: 0.65, ease: 'elastic.out(1, 0.45)', overwrite: 'auto' });
+            if (texto) {
+              gsap.to(texto, { x: 0, y: 0, duration: 0.65, ease: 'elastic.out(1, 0.45)', overwrite: 'auto' });
+            }
+          });
+        });
+      }
+
+      function iniciarCursorPersonalizado() {
+        const punto = document.getElementById('cursor-punto');
+        const aro = document.getElementById('cursor-aro');
+        if (!punto || !aro) return;
+
+        let activo = false;
+        let mouseX = -100;
+        let mouseY = -100;
+        let puntoX = -100;
+        let puntoY = -100;
+        let aroX = -100;
+        let aroY = -100;
+        let imanEl = null;
+
+        window.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+          if (!activo) {
+            activo = true;
+            puntoX = aroX = mouseX;
+            puntoY = aroY = mouseY;
+            document.documentElement.classList.add('cursor-personalizado');
+            punto.style.opacity = '1';
+            aro.style.opacity = '1';
+          }
+        }, { passive: true });
+
+        document.documentElement.addEventListener('mouseleave', () => {
+          if (!activo) return;
+          punto.style.opacity = '0';
+          aro.style.opacity = '0';
+        });
+
+        document.documentElement.addEventListener('mouseenter', () => {
+          if (!activo) return;
+          punto.style.opacity = '1';
+          aro.style.opacity = '1';
+        });
+
+        document.querySelectorAll('[data-video-box]').forEach(caja => {
+          caja.addEventListener('mouseenter', () => {
+            aro.classList.add('sobre-video');
+            punto.classList.add('oculto');
+          });
+          caja.addEventListener('mouseleave', () => {
+            aro.classList.remove('sobre-video');
+            punto.classList.remove('oculto');
+          });
+        });
+
+        document.querySelectorAll('a, button, summary').forEach(el => {
+          el.addEventListener('mouseenter', () => {
+            aro.classList.add('sobre-boton');
+            imanEl = el;
+          });
+          el.addEventListener('mouseleave', () => {
+            aro.classList.remove('sobre-boton');
+            if (imanEl === el) imanEl = null;
+          });
+        });
+
+        function actualizarCursor() {
+          if (activo) {
+            let destX = mouseX;
+            let destY = mouseY;
+
+            if (imanEl) {
+              const r = imanEl.getBoundingClientRect();
+              const cx = r.left + r.width / 2;
+              const cy = r.top + r.height / 2;
+              destX = mouseX + (cx - mouseX) * 0.18;
+              destY = mouseY + (cy - mouseY) * 0.18;
+            }
+
+            puntoX += (mouseX - puntoX) * 0.36;
+            puntoY += (mouseY - puntoY) * 0.36;
+            aroX += (destX - aroX) * 0.14;
+            aroY += (destY - aroY) * 0.14;
+
+            punto.style.transform = `translate3d(${puntoX}px, ${puntoY}px, 0)`;
+            aro.style.transform = `translate3d(${aroX}px, ${aroY}px, 0)`;
+          }
+          requestAnimationFrame(actualizarCursor);
+        }
+        requestAnimationFrame(actualizarCursor);
+      }
+
+      // API pública para capturas deterministas con foto.mjs
+      window.render = function (t) {
+        if (tlHero) {
+          if (t >= 1.2) {
+            tlHero.progress(1, false);
+          } else {
+            tlHero.time(t);
+          }
+        }
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      };
+
+      // Esperar fuentes y librerías diferidas antes de dividir texto con SplitText
+      window.addEventListener('DOMContentLoaded', () => {
+        Promise.race([
+          Promise.all([
+            document.fonts.load('800 60px Oxanium'),
+            document.fonts.load('800 48px "Bricolage Grotesque"'),
+            document.fonts.ready,
+          ]),
+          new Promise(r => setTimeout(r, 2500)),
+        ]).then(() => {
+          iniciarAnimacionesPro();
+          window.listo = true;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
