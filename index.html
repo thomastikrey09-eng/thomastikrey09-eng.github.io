@@ -372,7 +372,8 @@ cel.addEventListener('change', () => { cargar(); medir(); });
 const vid = pantalla.querySelector('video');
 pantalla.querySelector('button').onclick = () => { pantalla.classList.add('anda'); vid.controls = true; vid.focus(); vid.play().catch(() => {}); };
 const monster = document.getElementById('monster');
-if (quieto) { monster.autoplay = false; monster.pause(); }
+// Con las animaciones del sistema apagadas la lata cae una sola vez y se queda quieta
+if (quieto) monster.loop = false;
 document.querySelector('.portada .boton').onclick = e => { monster.muted = false; monster.controls = true; monster.currentTime = 0; monster.play().catch(() => {}); e.target.remove(); monster.focus(); };
 document.querySelectorAll('[data-mover]').forEach(b => {
   const activar = b.dataset.mover === 'si';
@@ -421,7 +422,7 @@ new IntersectionObserver((xs, o) => {
 
 /* Los videos de la tira solo corren cuando se ven */
 const ojo = new IntersectionObserver(xs => xs.forEach(x => {
-  if (x.isIntersecting && !quieto) x.target.play().catch(() => {}); else x.target.pause();
+  if (x.isIntersecting && (!quieto || x.target === monster && !monster.ended)) x.target.play().catch(() => {}); else x.target.pause();
 }), { threshold: .35 });
 document.querySelectorAll('.obra video, .portada video').forEach(v => { if (quieto && v !== monster) v.controls = true; ojo.observe(v); });
 
