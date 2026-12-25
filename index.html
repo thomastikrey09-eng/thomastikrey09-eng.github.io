@@ -43,6 +43,10 @@ video,canvas{display:block}
 .frase p{margin-top:22px;max-width:38ch;font-size:clamp(1rem,1.25vw,1.25rem);text-shadow:0 0 18px #000}
 .boton{display:inline-flex;align-items:center;min-height:52px;margin-top:28px;padding:0 26px;background:var(--cobre);color:#000;font-weight:750;text-decoration:none;border:0;font-family:inherit;font-size:1.05rem;cursor:pointer;transition:background .2s}
 .boton:hover{background:var(--hueso)}
+.boton[hidden],.quitar[hidden]{display:none}
+.mover{background:var(--hueso);margin-left:12px}
+.mover:hover{background:var(--cobre)}
+.quitar{background:none;border:0;padding:12px 0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .carga{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--cobre);transform-origin:left;transform:scaleX(0);transition:opacity .5s}
 
 /* Entrada: cuenta mientras cargan las primeras tomas y se abre como un obturador */
@@ -128,6 +132,7 @@ footer p{max-width:90ch}
   .frase{width:auto;right:var(--margen);bottom:9vh}
   .portada video{width:100%;height:68%;-webkit-mask-image:linear-gradient(0deg,transparent,#000 26%);mask-image:linear-gradient(0deg,transparent,#000 26%)}
   .portada .frase{bottom:4vh}
+  .portada .boton{margin:14px 8px 0 0;padding:0 18px}
   .frase h1,.frase h2,.enorme{font-size:clamp(1.9rem,10vw,4rem)}
   .servicio{grid-template-columns:minmax(0,1fr)}
   .contacto .robot{position:relative;right:auto;width:100%;height:46vh;margin-top:4vh}
@@ -165,6 +170,7 @@ html.quieto .tira-fija{position:static;height:auto;overflow-x:auto}
     <h1><span class="linea"><span>Tu producto</span></span><span class="linea"><span>cae del cielo</span></span></h1>
     <p>Hago comerciales 3D, videos con IA y páginas web. La calle es real; la lata, las grietas y el polvo son 3D.</p>
     <button class="boton" type="button">Ver con sonido</button>
+    <button class="boton mover" type="button" data-mover="si" hidden>Activar animaciones</button>
   </div>
 </section>
 
@@ -247,10 +253,15 @@ html.quieto .tira-fija{position:static;height:auto;overflow-x:auto}
 
 <footer>
   <p>Thomas Rey, aic_od. Colombia. La lata de Monster y el perfume Bleu de Chanel son conceptos 3D propios, no son publicidad oficial de esas marcas. Modelos 3D del comercial, modificados (<a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>): «Gaming Laptop MSI GL73 8RC» de fluffyw0lf, «Shadowflame Samurai» de dark_igorek y «Chinese dragon» de MAXDESIGN-3D, en Sketchfab. Movimiento: mocap.cs.cmu.edu.</p>
+  <button class="quitar" type="button" data-mover="no" hidden>Quitar animaciones</button>
 </footer>
 
 <script>
-const quieto = !/[?&]anim/.test(location.search) && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Con las animaciones del sistema apagadas la página sale quieta, salvo que la persona las active aquí
+const pideQuieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let eligio = false;
+try { eligio = localStorage.movimiento === 'si'; } catch {}
+const quieto = pideQuieto && !eligio && !/[?&]anim/.test(location.search);
 document.documentElement.classList.toggle('quieto', quieto);
 const cel = matchMedia('(max-width:800px)');
 const lienzo = document.getElementById('cine'), ctx = lienzo.getContext('2d');
@@ -363,6 +374,15 @@ pantalla.querySelector('button').onclick = () => { pantalla.classList.add('anda'
 const monster = document.getElementById('monster');
 if (quieto) { monster.autoplay = false; monster.pause(); }
 document.querySelector('.portada .boton').onclick = e => { monster.muted = false; monster.controls = true; monster.currentTime = 0; monster.play().catch(() => {}); e.target.remove(); monster.focus(); };
+document.querySelectorAll('[data-mover]').forEach(b => {
+  const activar = b.dataset.mover === 'si';
+  b.hidden = !pideQuieto || quieto !== activar;
+  b.onclick = () => {
+    try { localStorage.movimiento = b.dataset.mover; } catch {}
+    history.scrollRestoration = 'manual';
+    location.replace(location.pathname + (activar ? '?anim' : ''));
+  };
+});
 document.querySelector('.compara input').oninput = e => e.target.parentNode.style.setProperty('--x', e.target.value + '%');
 
 /* Scroll con inercia, solo con mouse */
@@ -403,7 +423,7 @@ new IntersectionObserver((xs, o) => {
 const ojo = new IntersectionObserver(xs => xs.forEach(x => {
   if (x.isIntersecting && !quieto) x.target.play().catch(() => {}); else x.target.pause();
 }), { threshold: .35 });
-document.querySelectorAll('.obra video, .portada video').forEach(v => { if (quieto) v.controls = true; ojo.observe(v); });
+document.querySelectorAll('.obra video, .portada video').forEach(v => { if (quieto && v !== monster) v.controls = true; ojo.observe(v); });
 
 cargar(); medir();
 </script>
