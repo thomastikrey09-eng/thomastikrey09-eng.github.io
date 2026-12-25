@@ -16,3 +16,10 @@ videos/mundo-neon.*
 blender-3d/agy_log.txt
 blender-3d/captura_*
 blender-3d/encargo.md
+!v3/
+!v3/*
+!v3/pc/*
+!v3/cel/*
+v3/index.html
+v3/comercial.mp4
+v3/comercial.jpg
